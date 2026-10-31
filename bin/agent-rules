@@ -6,8 +6,8 @@
 //
 //   agent-rules sync   [--source <path>]   regenerate AGENTS.md/CLAUDE.md/GEMINI.md,
 //                                           and pin .agentrules.json to the source version
-//   agent-rules sync --check [--source ..]  exit non-zero if AGENTS.md is stale or the
-//                                           pinned version does not match the source
+//   agent-rules sync --check [--source ..]  exit non-zero if generated entry files
+//                                           or the pinned version differ from the source
 
 const fs = require('fs');
 const path = require('path');
@@ -19,6 +19,8 @@ function die(msg) {
   console.error('agent-rules: ' + msg);
   process.exit(1);
 }
+
+const VERSION_PATTERN = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/;
 
 const STACK_FILES = {
   rust: 'rust.md',
@@ -36,7 +38,24 @@ function readConfig() {
         ' — copy templates/.agentrules.json from the agent-rules repo.');
   }
   try {
-    return JSON.parse(fs.readFileSync(CONFIG, 'utf8'));
+    const config = JSON.parse(fs.readFileSync(CONFIG, 'utf8'));
+    if (!config || typeof config !== 'object' || Array.isArray(config)) {
+      die('.agentrules.json must contain an object.');
+    }
+    if (config.source !== undefined &&
+        (typeof config.source !== 'string' || !config.source.trim())) {
+      die('config source must be a non-empty path string.');
+    }
+    if (config.stacks !== undefined &&
+        (!Array.isArray(config.stacks) ||
+         config.stacks.some((stack) => typeof stack !== 'string'))) {
+      die('config stacks must be an array of stack names.');
+    }
+    if (config.version !== undefined &&
+        (typeof config.version !== 'string' || !VERSION_PATTERN.test(config.version))) {
+      die('config version must use X.Y.Z with non-negative integers and no leading zeros.');
+    }
+    return config;
   } catch (e) {
     return die('.agentrules.json is not valid JSON: ' + e.message);
   }
@@ -58,14 +77,17 @@ function build(cfg, args) {
   }
 
   const versionPath = path.join(source, 'VERSION');
-  const version = fs.existsSync(versionPath)
-    ? fs.readFileSync(versionPath, 'utf8').trim()
-    : '0.0.0';
+  if (!fs.existsSync(versionPath)) die('missing source VERSION: ' + versionPath);
+  const version = fs.readFileSync(versionPath, 'utf8').trim();
+  if (!VERSION_PATTERN.test(version)) {
+    die('source VERSION must use X.Y.Z with non-negative integers and no leading zeros.');
+  }
 
   const stacks = Array.isArray(cfg.stacks) ? cfg.stacks : [];
   const stackFiles = [];
   for (const s of stacks) {
-    const f = STACK_FILES[String(s).toLowerCase()];
+    const name = s.toLowerCase();
+    const f = Object.hasOwn(STACK_FILES, name) ? STACK_FILES[name] : undefined;
     if (!f) die('unknown stack "' + s + '" (known: rust, typescript-react, godot).');
     if (!stackFiles.includes(f)) stackFiles.push(f);
   }
@@ -115,8 +137,13 @@ function main() {
   const args = {};
   for (let i = 1; i < argv.length; i++) {
     if (argv[i] === '--check') args.check = true;
-    else if (argv[i] === '--source') args.source = argv[++i];
-    else die('unknown argument: ' + argv[i]);
+    else if (argv[i] === '--source') {
+      const source = argv[++i];
+      if (!source || !source.trim() || source.startsWith('--')) {
+        die('--source requires a path.');
+      }
+      args.source = source;
+    } else die('unknown argument: ' + argv[i]);
   }
 
   if (cmd !== 'sync') {
@@ -130,8 +157,12 @@ function main() {
 
   if (args.check) {
     const problems = [];
-    const current = fs.existsSync(target) ? fs.readFileSync(target, 'utf8') : '';
-    if (current !== agents) problems.push('AGENTS.md is out of date');
+    const entries = { 'AGENTS.md': agents, 'CLAUDE.md': CLAUDE_MD, 'GEMINI.md': GEMINI_MD };
+    for (const [name, expected] of Object.entries(entries)) {
+      const entryPath = path.join(CWD, name);
+      const current = fs.existsSync(entryPath) ? fs.readFileSync(entryPath, 'utf8') : '';
+      if (current !== expected) problems.push(name + ' is missing or out of date');
+    }
     if (cfg.version !== version) {
       problems.push('pinned version "' + (cfg.version || '(none)') +
         '" does not match source version "' + version + '"');

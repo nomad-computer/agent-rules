@@ -16,4 +16,5 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '20'
-      - run: node bin/agent-rules sync --check --source .
+      - run: npm test
+      - run: npm run check
