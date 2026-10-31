@@ -22,6 +22,25 @@ jobs:
       repos: ${{ steps.list.outputs.repos }}
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Validate release version
+        env:
+          RELEASE_TAG: ${{ github.ref_name }}
+        run: |
+          node <<'NODE'
+          const fs = require('node:fs');
+          const version = fs.readFileSync('VERSION', 'utf8').trim();
+          const packageVersion = require('./package.json').version;
+          if (!/^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/.test(version) ||
+              process.env.RELEASE_TAG !== `v${version}` || packageVersion !== version) {
+            console.error('Release tag, VERSION, and package.json version must agree on X.Y.Z.');
+            process.exit(1);
+          }
+          NODE
+      - run: npm test
+      - run: npm run check
       - id: list
         run: echo "repos=$(jq -c '.repos' consumers.json)" >> "$GITHUB_OUTPUT"
 

@@ -119,6 +119,7 @@ and the release flow.
 No build step — the CLI is plain Node:
 
 ```bash
-node bin/agent-rules sync            # regenerate this repo's AGENTS.md
-node bin/agent-rules sync --check    # verify it is in sync (used by self-check CI)
+node bin/agent-rules sync           # regenerate this repo's AGENTS.md
+npm run check                      # verify all generated entry files and the version pin
+npm test                           # run CLI regression tests
 ```

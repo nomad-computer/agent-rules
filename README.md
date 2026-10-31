@@ -39,7 +39,7 @@ directly.
 
 ## Add it to a new project
 
-Only two files live in the project: `.agentrules.json` (config) and
+Two files are the editable inputs in each project: `.agentrules.json` (config) and
 `AGENTS.project.md` (the project guide). Everything else is generated. The steps
 assume `agent-rules` is checked out next to your projects (e.g.
 `~/Documents/agent-rules`) — clone it once if not:
@@ -118,8 +118,8 @@ Re-run `sync` after changing `AGENTS.project.md`, or to pick up a new
 node ../agent-rules/bin/agent-rules sync   # then review the diff and commit
 ```
 
-`agent-rules sync --check` regenerates in memory and exits non-zero if the
-committed `AGENTS.md` is stale or the pinned version drifted — this is what the
+`agent-rules sync --check` regenerates in memory and exits non-zero if any of
+`AGENTS.md`, `CLAUDE.md`, or `GEMINI.md` is missing or stale, or the pinned version drifted — this is what the
 drift-check workflow runs in CI.
 
 ## Known stacks
@@ -146,13 +146,38 @@ it last synced — a new release here does not silently change any project.
 ### Cutting a release
 
 ```bash
-# edit rules/*.md, then bump the version
+# edit rules/*.md, then update both version files
 echo 1.1.0 > VERSION
-git commit -am "feat: <what changed>"
-git tag v1.1.0 && git push origin main v1.1.0   # → fan-out opens a bump PR in each consumer
+npm version 1.1.0 --no-git-tag-version --package-lock=false
+node bin/agent-rules sync
+npm test
+npm run check
+git add rules VERSION package.json AGENTS.md CLAUDE.md GEMINI.md .agentrules.json
+git commit -m "feat: <what changed>"
+git tag v1.1.0
+git push origin main v1.1.0   # → fan-out opens a bump PR in each consumer
 ```
 
-### One-time setup
+The release workflow checks that the tag is `vX.Y.Z`, matches both `VERSION`
+and `package.json`, and passes CLI tests and the generated-file check before
+dispatching to consumers. Stable numeric versions are supported; prerelease and
+build suffixes are rejected.
+
+## Development checks
+
+Requires Node.js 20 or later. No dependency installation or build is needed.
+
+```bash
+npm test        # isolated CLI regression tests
+npm run check   # check generated files and the version pin without writing
+```
+
+Config must be a JSON object. Optional `stacks` must be an array of known stack
+names, `source` must be a non-empty path string when supplied, and `version` must
+use `X.Y.Z`. The source must contain a valid `VERSION` file. Invalid inputs exit
+with code 1; generated-file or version-pin drift exits with code 2.
+
+## One-time setup
 
 - **This repo:** add a secret `CONSUMER_DISPATCH_TOKEN` — a PAT allowed to send a
   `repository_dispatch` to every repo in `consumers.json` (they span several orgs,
