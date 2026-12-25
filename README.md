@@ -142,7 +142,7 @@ is.
 ```
 
 - `references` — how to keep outside sources (articles, maps, films, data) in
-  `references/`, one markdown file each, with the fields Marco shows and filters by.
+  `references/`, one markdown file each, with the fields Shunji shows and filters by.
   Start a note from the template:
 
   ```bash

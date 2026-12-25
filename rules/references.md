@@ -1,7 +1,7 @@
 ## References
 
 Outside material the project draws on (articles, papers, maps, films, places, data)
-lives in `references/`, one markdown file per source, so people, agents and Marco can
+lives in `references/`, one markdown file per source, so people, agents and Shunji can
 find it the same way in every repo.
 
 - **One source, one file:** `references/<topic>/<source>.md`, in lowercase words
@@ -28,7 +28,7 @@ find it the same way in every repo.
     out when it is unknown; never guess it.
   - Put a value in double quotes when it contains a colon followed by a space, or a
     space followed by `#`: `title: "Kyoto: A Street Atlas"`. Unquoted, the colon makes
-    all the fields unreadable, so Marco's filters miss the file, and the `#` silently
+    all the fields unreadable, so Shunji's filters miss the file, and the `#` silently
     cuts the value short.
 - **Then the note,** under the title as its `#` heading: `## Summary` (required) says
   what the source shows, in a few sentences; `## Takeaways` says what the project can
