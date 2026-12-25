@@ -3,7 +3,7 @@
     "nomad-computer/braveos",
     "nomad-computer/agamemnon",
     "nomad-computer/alexander",
-    "nomad-computer/apollo",
+    "nomad-computer/apollo-flagship",
     "nomad-computer/apollo-admin",
     "nomad-computer/baikal",
     "nomad-computer/baikal-studio",
@@ -18,10 +18,10 @@
     "nomad-interactive/fantasy-wars",
     "nomad-interactive/clan-battle",
     "nomad-interactive/galactic-foodtruck",
-    "nomad-interactive/stealth01",
     "nomad-interactive/vector02",
     "nomad-interactive/halcyon-world",
     "nomad-interactive/newton-deduction",
+    "nomad-interactive/shenjiang",
     "nomad-computer/silkroad"
   ]
 }
