@@ -48,6 +48,25 @@ test('sync generates entry files, pins the version, and preserves project guidan
   assert.equal(project.run('--check').status, 0);
 });
 
+test('optional rules are included only when the config asks for them', (context) => {
+  const project = fixture(context);
+  const read = (name) => fs.readFileSync(path.join(project.directory, name), 'utf8');
+  assert.equal(project.run().status, 0);
+  const without = read('AGENTS.md');
+  assert.doesNotMatch(without, /## References/);
+
+  project.configure({ ...project.config, version: '1.2.3', optional: ['References', 'references'] });
+  assertFailure(project.run('--check'), 2, /AGENTS.md is missing or out of date/);
+  assert.equal(project.run().status, 0);
+  assert.equal(read('AGENTS.md').split('## References').length - 1, 1);
+  assert.deepEqual(JSON.parse(read('.agentrules.json')).optional, ['References', 'references']);
+  assert.equal(project.run('--check').status, 0);
+
+  project.configure({ ...project.config, optional: [] });
+  assert.equal(project.run().status, 0);
+  assert.equal(read('AGENTS.md'), without);
+});
+
 for (const name of ['AGENTS.md', 'CLAUDE.md', 'GEMINI.md']) {
   for (const state of ['missing', 'changed']) {
     test(`check detects ${state} ${name} without writing`, (context) => {
@@ -86,6 +105,11 @@ for (const [field, value, message] of [
   ['stacks', [1], /stacks must be an array/],
   ['stacks', ['unknown'], /unknown stack/],
   ['stacks', ['constructor'], /unknown stack/],
+  ['optional', 'references', /optional must be an array/],
+  ['optional', [1], /optional must be an array/],
+  ['optional', null, /optional must be an array/],
+  ['optional', ['unknown'], /unknown optional rules/],
+  ['optional', ['constructor'], /unknown optional rules/],
   ['source', '', /source must be a non-empty/],
   ['source', 42, /source must be a non-empty/],
   ['version', 'v1.0.0', /version must use/],

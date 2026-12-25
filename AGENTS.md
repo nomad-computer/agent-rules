@@ -95,10 +95,12 @@ and the release flow.
 ## Layout
 
 - `rules/` — the shared rule modules (`_intro`, `core`, `language`, `commits`,
-  `pull-requests`, and per-stack `rust` / `typescript-react` / `godot`).
+  `pull-requests`, per-stack `rust` / `typescript-react` / `godot`, and the optional
+  `references`).
 - `bin/agent-rules` — the sync CLI (Node, zero dependencies).
 - `templates/` — starters copied into a project: `.agentrules.json`,
-  `AGENTS.project.md`, and the drift-check workflow `agent-rules.yml`.
+  `AGENTS.project.md`, and the drift-check workflow `agent-rules.yml`; plus
+  `reference.md`, the starter for a reference note.
 - `consumers.json` — repos the release fan-out targets. This repo is deliberately
   **not** listed: it is the source, not a downstream consumer.
 - `VERSION` — the version the CLI stamps into every generated `AGENTS.md`.

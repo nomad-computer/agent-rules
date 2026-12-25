@@ -32,6 +32,11 @@ const STACK_FILES = {
   gdscript: 'godot.md',
 };
 
+// Conventions that only suit some projects, so each one has to be asked for.
+const OPTIONAL_FILES = {
+  references: 'references.md',
+};
+
 function readConfig() {
   if (!fs.existsSync(CONFIG)) {
     die('no .agentrules.json in ' + CWD +
@@ -50,6 +55,11 @@ function readConfig() {
         (!Array.isArray(config.stacks) ||
          config.stacks.some((stack) => typeof stack !== 'string'))) {
       die('config stacks must be an array of stack names.');
+    }
+    if (config.optional !== undefined &&
+        (!Array.isArray(config.optional) ||
+         config.optional.some((name) => typeof name !== 'string'))) {
+      die('config optional must be an array of rule names.');
     }
     if (config.version !== undefined &&
         (typeof config.version !== 'string' || !VERSION_PATTERN.test(config.version))) {
@@ -92,6 +102,14 @@ function build(cfg, args) {
     if (!stackFiles.includes(f)) stackFiles.push(f);
   }
 
+  const optionalFiles = [];
+  for (const o of cfg.optional || []) {
+    const name = o.toLowerCase();
+    const f = Object.hasOwn(OPTIONAL_FILES, name) ? OPTIONAL_FILES[name] : undefined;
+    if (!f) die('unknown optional rules "' + o + '" (known: ' + Object.keys(OPTIONAL_FILES).join(', ') + ').');
+    if (!optionalFiles.includes(f)) optionalFiles.push(f);
+  }
+
   const projPath = path.join(CWD, 'AGENTS.project.md');
   if (!fs.existsSync(projPath)) {
     die('no AGENTS.project.md in ' + CWD +
@@ -100,7 +118,7 @@ function build(cfg, args) {
   const project = fs.readFileSync(projPath, 'utf8').trim();
 
   const intro = readRule(rulesDir, '_intro.md');
-  const order = ['core.md', 'language.md', 'commits.md', ...stackFiles, 'pull-requests.md'];
+  const order = ['core.md', 'language.md', 'commits.md', ...stackFiles, ...optionalFiles, 'pull-requests.md'];
   const general = order.map((n) => readRule(rulesDir, n)).join('\n\n');
 
   const marker =

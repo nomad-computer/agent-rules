@@ -31,9 +31,11 @@ directly.
 - `rules/` — the shared rule modules.
   - `_intro.md`, `core.md`, `language.md`, `commits.md`, `pull-requests.md` — always included.
   - `rust.md`, `typescript-react.md`, `godot.md` — included per the project's `stacks`.
+  - `references.md` — included when the project's `optional` lists it.
 - `bin/agent-rules` — the sync CLI (Node, zero dependencies).
 - `templates/` — starters to copy into a project: `.agentrules.json`,
-  `AGENTS.project.md`, and the drift-check workflow `agent-rules.yml`.
+  `AGENTS.project.md`, and the drift-check workflow `agent-rules.yml`; plus
+  `reference.md`, the starter for a reference note.
 - `consumers.json` — the repos the release fan-out opens bump PRs in.
 - `VERSION` — the version stamped into each generated `AGENTS.md`.
 
@@ -59,6 +61,8 @@ git clone https://github.com/nomad-computer/agent-rules ../agent-rules
      `foo/desktop`) uses `"../../agent-rules"`.
    - `stacks` — any of `rust`, `typescript-react`, `godot` (see *Known stacks*);
      use `[]` if none apply.
+   - `optional` — optional rules to include (see *Optional rules*); leave it out if
+     none apply.
    - Don't add `version` by hand — `sync` writes and pins it.
 
 2. **Project guide** — copy the starter and fill it in:
@@ -127,6 +131,28 @@ drift-check workflow runs in CI.
 `rust`, `typescript-react` (aliases: `ts`, `typescript`, `react`), `godot`
 (alias: `gdscript`).
 
+## Optional rules
+
+Some conventions only suit some projects. A project gets them by naming them in
+`.agentrules.json` and running `sync`; every other project's `AGENTS.md` stays as it
+is.
+
+```json
+{ "source": "../agent-rules", "stacks": ["godot"], "optional": ["references"] }
+```
+
+- `references` — how to keep outside sources (articles, maps, films, data) in
+  `references/`, one markdown file each, with the fields Marco shows and filters by.
+  Start a note from the template:
+
+  ```bash
+  mkdir -p references/places
+  cp ../agent-rules/templates/reference.md references/places/kurashiki-bikan.md
+  ```
+
+  Add `references/_local/` to the project's `.gitignore` for copies that may not be
+  committed.
+
 ## Versioning & CI
 
 `sync` stamps the source `VERSION` into the generated `AGENTS.md` and pins it in
@@ -172,9 +198,9 @@ npm test        # isolated CLI regression tests
 npm run check   # check generated files and the version pin without writing
 ```
 
-Config must be a JSON object. Optional `stacks` must be an array of known stack
-names, `source` must be a non-empty path string when supplied, and `version` must
-use `X.Y.Z`. The source must contain a valid `VERSION` file. Invalid inputs exit
+Config must be a JSON object. `stacks` and `optional`, when supplied, must be arrays
+of known names, `source` must be a non-empty path string when supplied, and `version`
+must use `X.Y.Z`. The source must contain a valid `VERSION` file. Invalid inputs exit
 with code 1; generated-file or version-pin drift exits with code 2.
 
 ## One-time setup
